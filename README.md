@@ -16,17 +16,3 @@
 
 # Nosso objetivo é mostrar que aprender sobre reciclagem não precisa ser algo complicado ou cansativo. Queremos juntar diversão e conscientização ambiental em um único jogo.
 
-# 
-
-# &#x20;Tecnologias utilizadas
-
-# \- Linguagem C
-
-# \- Biblioteca Allegro 5
-
-# \- GitHub
-
-# 
-
-# &#x20;
-
