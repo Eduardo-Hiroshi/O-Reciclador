@@ -14,5 +14,5 @@
 
 # 
 
-# Nosso objetivo é mostrar que aprender sobre reciclagem não precisa ser algo complicado ou cansativo. Queremos juntar diversão e conscientização ambiental em um único jogo.
+# Nosso objetivo é mostrar que aprender sobre reciclagem não precisa ser algo complicado ou cansativo. Queremos juntar diversão e conscientização ambiental em um único jogo. adads
 
