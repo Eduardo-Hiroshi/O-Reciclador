@@ -1,9 +1,9 @@
-<<<<< HEAD
+
 # \# ♻️ O Reciclador
 
 # 
 
-# \## Sobre o projeto
+### Sobre o projeto
 
 # 
 
@@ -16,7 +16,6 @@
 # 
 
 # Nosso objetivo é mostrar que aprender sobre reciclagem não precisa ser algo complicado ou cansativo. Queremos juntar diversão e conscientização ambiental em um único jogo. 
-=======
 # O-Reciclador
 
 
@@ -28,5 +27,5 @@ Seu objetivo é fazer a reciclagem dos lixos que aparecerem, enquanto haverão o
 
 
 O intuito do jogo é de que você aprenda a reciclar de forma divertida e didática, pois é claro é um jogo, além disso o jogo em si é em formato 2D.
->>>>>>> 61d9c770c9b33d6918c59610c563ab553d9380f1
+
 

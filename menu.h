@@ -14,8 +14,6 @@ void desenharMenu(ALLEGRO_FONT* fonte, int opcaoMenu);
 
 void desenharConfiguracoes(ALLEGRO_FONT* fonte);
 
-<<<<<<< HEAD
 #endif
-=======
 #endif
->>>>>>> 61d9c770c9b33d6918c59610c563ab553d9380f1
+
