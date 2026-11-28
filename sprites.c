@@ -6,9 +6,9 @@
 
 /* Tamanho (em pixels) com que cada sprite aparece na tela.
    Mude aqui se quiser deixar maior ou menor. */
-#define TAM_ECO     40
-#define TAM_INIMIGO 40
-#define TAM_LIXO    40
+#define TAM_ECO     100
+#define TAM_INIMIGO 80
+#define TAM_LIXO    80
 
 static void desenharEscalado(ALLEGRO_BITMAP* img, float x, float y, float larg, float alt, int flags)
 {
