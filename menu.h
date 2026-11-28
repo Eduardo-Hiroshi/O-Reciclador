@@ -1,4 +1,3 @@
-
 #ifndef MENU_H
 #define MENU_H
 
@@ -15,5 +14,3 @@ void desenharMenu(ALLEGRO_FONT* fonte, int opcaoMenu);
 void desenharConfiguracoes(ALLEGRO_FONT* fonte);
 
 #endif
-#endif
-

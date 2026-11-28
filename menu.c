@@ -1,14 +1,15 @@
-
-
 #include <stdio.h>
 #include "menu.h"
+
+#define LARGURA 1024
+#define ALTURA 768
 
 void desenharMenu(ALLEGRO_FONT* fonte, int opcaoMenu)
 {
     al_draw_text(
         fonte,
         al_map_rgb(30, 120, 50),
-        400, 100,
+        LARGURA / 2, ALTURA * 0.2,
         ALLEGRO_ALIGN_CENTER,
         "O RECICLADOR"
     );
@@ -16,14 +17,14 @@ void desenharMenu(ALLEGRO_FONT* fonte, int opcaoMenu)
     al_draw_text(
         fonte,
         al_map_rgb(0, 0, 0),
-        400, 160,
+        LARGURA / 2, ALTURA * 0.25,
         ALLEGRO_ALIGN_CENTER,
         "Ajude a salvar o planeta!"
     );
 
     const char* opcoes[] = {
         "Jogar",
-        "Configuracoes",
+        "Configurações",
         "Sair"
     };
 
@@ -39,20 +40,14 @@ void desenharMenu(ALLEGRO_FONT* fonte, int opcaoMenu)
         char texto[100];
 
         if (i == opcaoMenu)
- 
-            sprintf_s(texto, sizeof(texto), "> %s", opcoes[i]);
-        else
-            sprintf_s(texto, sizeof(texto), "  %s", opcoes[i]);
-
             snprintf(texto, sizeof(texto), "> %s", opcoes[i]);
         else
             snprintf(texto, sizeof(texto), "  %s", opcoes[i]);
 
-
         al_draw_text(
             fonte,
             cor,
-            400, 260 + (i * 60),
+            LARGURA / 2, ALTURA * 0.36 + (i * 60),
             ALLEGRO_ALIGN_CENTER,
             texto
         );
@@ -64,15 +59,15 @@ void desenharConfiguracoes(ALLEGRO_FONT* fonte)
     al_draw_text(
         fonte,
         al_map_rgb(30, 120, 50),
-        400, 120,
+        LARGURA / 2, ALTURA * 0.2,
         ALLEGRO_ALIGN_CENTER,
-        "CONFIGURACOES"
+        "CONFIGURAÇÕES"
     );
 
     al_draw_text(
         fonte,
         al_map_rgb(0, 0, 0),
-        400, 230,
+        LARGURA / 2, ALTURA * 0.27,
         ALLEGRO_ALIGN_CENTER,
         "Controles:"
     );
@@ -80,7 +75,7 @@ void desenharConfiguracoes(ALLEGRO_FONT* fonte)
     al_draw_text(
         fonte,
         al_map_rgb(0, 0, 0),
-        400, 280,
+        LARGURA / 2, ALTURA * 0.26 + 60,
         ALLEGRO_ALIGN_CENTER,
         "Setas: movimentar"
     );
@@ -88,15 +83,31 @@ void desenharConfiguracoes(ALLEGRO_FONT* fonte)
     al_draw_text(
         fonte,
         al_map_rgb(0, 0, 0),
-        400, 320,
+        LARGURA / 2, ALTURA * 0.26 + 120,
         ALLEGRO_ALIGN_CENTER,
-        "Espaco: pular"
+        "Cima: pular"
     );
 
     al_draw_text(
         fonte,
         al_map_rgb(0, 0, 0),
-        400, 430,
+        LARGURA / 2, ALTURA * 0.26 + 180,
+        ALLEGRO_ALIGN_CENTER,
+        "Espaço: depositar"
+    );
+
+    al_draw_text(
+        fonte,
+        al_map_rgb(0, 0, 0),
+        LARGURA / 2, ALTURA * 0.26 + 240,
+        ALLEGRO_ALIGN_CENTER,
+        "C: soltar lixo"
+    );
+
+    al_draw_text(
+        fonte,
+        al_map_rgb(0, 0, 0),
+        LARGURA / 2, ALTURA * 0.26 + 300,
         ALLEGRO_ALIGN_CENTER,
         "Pressione ESC para voltar"
     );
