@@ -102,7 +102,11 @@ int main(void)
     float lixeiraLargura = 90;
     float lixeiraAltura = 110;
 
-   
+    /* Lixeira certa de cada cenario (papel, plastico, vidro, metal) */
+
+    int lixeiraCerta[4] = { 0, 1, 3, 2 };
+
+
     /* pontuacao */
 
     int pontuacao = 0;
@@ -338,14 +342,45 @@ int main(void)
                         }
                     }
 
-                    /* Soltar lixo (ESPACO). Por enquanto nao ganha ponto */
+                    /* Colocar lixo na lixeira (ESPACO) */
 
                     if (colocarLixo && carregando) {
 
-                        carregando = false;
+                        int certa = lixeiraCerta[cenarioAtual];
 
-                        lixoY = -lixoAltura;
-                        lixoX = 50 + rand() % (LARGURA - 100);
+                        /* Encostou na lixeira certa: ganha ponto */
+
+                        if (x - TAM / 2 < lixeiraX[certa] + lixeiraLargura &&
+                            x + TAM / 2 > lixeiraX[certa] &&
+                            y - TAM / 2 < lixeiraY + lixeiraAltura &&
+                            y + TAM / 2 > lixeiraY) {
+
+                            pontuacao++;
+                            cenarioAtual = (pontuacao / 10) % TOTAL_CENARIOS;
+
+                            carregando = false;
+
+                            lixoY = -lixoAltura;
+                            lixoX = 50 + rand() % (LARGURA - 100);
+                        }
+
+                        /* Senao, se encostou em outra lixeira: perde 1 vida */
+
+                        else {
+
+                            for (int i = 0; i < 4; i++) {
+
+                                if (i != certa &&
+                                    x - TAM / 2 < lixeiraX[i] + lixeiraLargura &&
+                                    x + TAM / 2 > lixeiraX[i] &&
+                                    y - TAM / 2 < lixeiraY + lixeiraAltura &&
+                                    y + TAM / 2 > lixeiraY) {
+
+                                    vidas--;
+                                    break;
+                                }
+                            }
+                        }
                     }
 
                     colocarLixo = false;
