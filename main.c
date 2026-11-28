@@ -19,6 +19,8 @@
 #define MAX_LIXOS 6
 #define ACERTOS_PARA_PROXIMA_FASE 10
 
+void ecoDefinirCarregando(bool carregando);
+
 typedef struct {
     float x, y;
     float vel;
@@ -732,6 +734,7 @@ int main(void)
                 bool piscando = (tempoProtecao > 0 &&
                     (tempoProtecao / 5) % 2 == 0);
 
+                ecoDefinirCarregando(lixoCarregado != -1);
                 desenharEco(x, y, olhandoEsquerda, piscando);
 
                 /* TEXTOS DA TELA */

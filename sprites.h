@@ -9,6 +9,7 @@ bool spritesCarregar(void);
 
 /* x, y = centro do personagem. Se piscando for true, nao desenha (efeito de dano). */
 void desenharEco(float x, float y, bool olhandoEsquerda, bool piscando);
+void ecoDefinirCarregando(bool carregando);
 
 /* x, y = canto superior esquerdo (igual ao retangulo antigo). */
 void desenharInimigo(float x, float y);

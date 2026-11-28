@@ -32,14 +32,17 @@ static ALLEGRO_BITMAP* carregarSprite(const char* caminho)
 }
 
 static ALLEGRO_BITMAP* sprEco = NULL;
+static ALLEGRO_BITMAP* sprEcoCarregando = NULL;
 static ALLEGRO_BITMAP* sprInimigo = NULL;
 static ALLEGRO_BITMAP* sprLixo[TOTAL_CENARIOS] = { NULL };
+static bool ecoCarregando = false;
 
 bool spritesCarregar(void)
 {
     /* O addon de imagem ja foi iniciado em cenariosCarregar() */
 
     sprEco = carregarSprite("imagens/eco.png");
+    sprEcoCarregando = carregarSprite("imagens/eco_carregando.png");
     sprInimigo = carregarSprite("imagens/inimigo.png");
     sprLixo[CENARIO_PAPEL] = carregarSprite("imagens/papel_lixo.png");
     sprLixo[CENARIO_PLASTICO] = carregarSprite("imagens/plastico_lixo.png");
@@ -58,10 +61,17 @@ bool spritesCarregar(void)
     return true;
 }
 
+
+void ecoDefinirCarregando(bool carregando)
+{
+    ecoCarregando = carregando;
+}
+
 void desenharEco(float x, float y, bool olhandoEsquerda, bool piscando)
 {
-    if (!sprEco || piscando) return;
-    desenharEscalado(sprEco, x - TAM_ECO / 2.0f, y - TAM_ECO / 2.0f,
+    ALLEGRO_BITMAP* spriteAtual = ecoCarregando ? sprEcoCarregando : sprEco;
+    if (!spriteAtual || piscando) return;
+    desenharEscalado(spriteAtual, x - TAM_ECO / 2.0f, y - TAM_ECO / 2.0f,
         TAM_ECO, TAM_ECO,
         olhandoEsquerda ? ALLEGRO_FLIP_HORIZONTAL : 0);
 }
@@ -80,9 +90,10 @@ void desenharLixo(int tipo, float x, float y)
 void spritesLiberar(void)
 {
     al_destroy_bitmap(sprEco);
+    al_destroy_bitmap(sprEcoCarregando);
     al_destroy_bitmap(sprInimigo);
     for (int i = 0; i < TOTAL_CENARIOS; i++)
         al_destroy_bitmap(sprLixo[i]);
-    sprEco = sprInimigo = NULL;
+    sprEco = sprEcoCarregando = sprInimigo = NULL;
     for (int i = 0; i < TOTAL_CENARIOS; i++) sprLixo[i] = NULL;
 }
