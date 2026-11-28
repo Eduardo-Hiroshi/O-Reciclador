@@ -1,3 +1,4 @@
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdbool.h>
@@ -63,7 +64,8 @@ int main(void)
     bool teclas[ALLEGRO_KEY_MAX] = { false };
     bool rodando = true;
     bool redesenhar = true;
-    bool solicitouPulo = false;
+    bool pulou = false;
+    bool colocarLixo = false;
     bool reiniciar = false;
 
     /* 4. Personagem */
@@ -92,6 +94,16 @@ int main(void)
     float velocidadeLixo = 3;
 
     bool carregando = false;
+
+    /* Lixeiras Onde coloca o lixo */
+
+    float lixeiraX[4] = { 28, 127, 586, 682 };
+    float lixeiraY = 440;
+    float lixeiraLargura = 90;
+    float lixeiraAltura = 110;
+
+   
+    /* pontuacao */
 
     int pontuacao = 0;
 
@@ -186,12 +198,22 @@ int main(void)
 
                 if (ev.keyboard.keycode == ALLEGRO_KEY_ESCAPE) {
                     estadoJogo = MENU;
-                    solicitouPulo = false;
+                    pulou = false;
+                    colocarLixo = false;
                 }
+
+                /* Seta para cima: pular */
 
                 if (ev.keyboard.keycode == ALLEGRO_KEY_UP) {
 
-                    solicitouPulo = true;
+                    pulou = true;
+                }
+
+                /* ESPACO: soltar o lixo */
+
+                if (ev.keyboard.keycode == ALLEGRO_KEY_SPACE) {
+
+                    colocarLixo = true;
                 }
 
                 if (ev.keyboard.keycode == ALLEGRO_KEY_1) cenarioAtual = CENARIO_PAPEL;
@@ -236,7 +258,8 @@ int main(void)
 
                     velocidadeY = 0;
                     noChao = true;
-                    solicitouPulo = false;
+                    pulou = false;
+                    colocarLixo = false;
                     carregando = false;
 
                     vidas = 3;
@@ -277,12 +300,12 @@ int main(void)
 
                     /* Pulo */
 
-                    if (solicitouPulo && noChao) {
+                    if (pulou && noChao) {
                         velocidadeY = forcaPulo;
                         noChao = false;
                     }
 
-                    solicitouPulo = false;
+                    pulou = false;
 
 
 
@@ -302,7 +325,7 @@ int main(void)
                         noChao = true;
                     }
 
-                    /* Atualizacao do lixo (so cai se nao estiver carregando) */
+                    /* Atualizacao do lixo (so cai se ninguem estiver carregando) */
 
                     if (!carregando) {
 
@@ -314,6 +337,18 @@ int main(void)
                             lixoX = 50 + rand() % (LARGURA - 100);
                         }
                     }
+
+                    /* Soltar lixo (ESPACO). Por enquanto nao ganha ponto */
+
+                    if (colocarLixo && carregando) {
+
+                        carregando = false;
+
+                        lixoY = -lixoAltura;
+                        lixoX = 50 + rand() % (LARGURA - 100);
+                    }
+
+                    colocarLixo = false;
 
                     /* Pegar lixo (por enquanto nao ganha ponto) */
 
@@ -404,6 +439,19 @@ int main(void)
                 cenarios(cenarioAtual);
 
 
+                /* Teste das lixeiras */
+
+                for (int i = 0; i < 4; i++) {
+
+                    al_draw_rectangle(
+                        lixeiraX[i], lixeiraY,
+                        lixeiraX[i] + lixeiraLargura,
+                        lixeiraY + lixeiraAltura,
+                        al_map_rgb(255, 0, 255),
+                        2
+                    );
+                }
+
                 /* Lixo (se estiver carregando, fica em cima do personagem) */
 
                 if (carregando) {
@@ -462,7 +510,7 @@ int main(void)
                     fonte,
                     al_map_rgb(30, 30, 30),
                     10, 10, 0,
-                    "Setas: andar | ESPACO: pular | ESC: menu"
+                    "Setas: andar & pular | ESPACO: soltar lixo | ESC: menu"
                 );
 
                 /* Pontuacao */
