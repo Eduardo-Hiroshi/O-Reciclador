@@ -1,4 +1,8 @@
 
+<<<<<<< HEAD
+=======
+#include <stdio.h>
+>>>>>>> 61d9c770c9b33d6918c59610c563ab553d9380f1
 #include "menu.h"
 
 void desenharMenu(ALLEGRO_FONT* fonte, int opcaoMenu)
@@ -37,9 +41,15 @@ void desenharMenu(ALLEGRO_FONT* fonte, int opcaoMenu)
         char texto[100];
 
         if (i == opcaoMenu)
+<<<<<<< HEAD
             sprintf_s(texto, sizeof(texto), "> %s", opcoes[i]);
         else
             sprintf_s(texto, sizeof(texto), "  %s", opcoes[i]);
+=======
+            snprintf(texto, sizeof(texto), "> %s", opcoes[i]);
+        else
+            snprintf(texto, sizeof(texto), "  %s", opcoes[i]);
+>>>>>>> 61d9c770c9b33d6918c59610c563ab553d9380f1
 
         al_draw_text(
             fonte,
