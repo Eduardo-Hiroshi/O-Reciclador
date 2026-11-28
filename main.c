@@ -1,4 +1,3 @@
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdbool.h>
@@ -7,16 +6,14 @@
 #include <allegro5/allegro.h>
 #include <allegro5/allegro_font.h>
 #include <allegro5/allegro_primitives.h>
+#include <allegro5/allegro_ttf.h>
 
 #include "menu.h"
 #include "cenarios.h"
-
 #include "sprites.h"
 
-
-
-#define LARGURA 800
-#define ALTURA 600
+#define LARGURA 1024
+#define ALTURA 768
 #define FPS 60.0
 
 #define MAX_LIXOS 6
@@ -28,7 +25,6 @@ typedef struct {
     int tipo;
 } Lixo;
 
-
 /* Sorteia posicao, velocidade e tipo de um lixo */
 
 static void sortearLixo(Lixo* l, float yInicial)
@@ -38,7 +34,6 @@ static void sortearLixo(Lixo* l, float yInicial)
     l->vel = 2 + rand() % 3;
     l->tipo = rand() % TOTAL_CENARIOS;
 }
-
 
 /* Define o lixo correto de cada fase */
 
@@ -63,31 +58,6 @@ static int tipoCorretoDaFase(int fase)
     }
 }
 
-
-/* Retorna o nome do lixo da fase */
-
-static const char* nomeLixoDaFase(int fase)
-{
-    switch (fase) {
-
-    case 1:
-        return "Papel";
-
-    case 2:
-        return "Plastico";
-
-    case 3:
-        return "Vidro";
-
-    case 4:
-        return "Metal";
-
-    default:
-        return "Papel";
-    }
-}
-
-
 /* Descobre qual lixeira corresponde ao tipo de lixo */
 
 static int indiceLixeiraDoTipo(int tipo)
@@ -111,6 +81,45 @@ static int indiceLixeiraDoTipo(int tipo)
     }
 }
 
+/* Desenha um texto branco com contorno preto.
+   Primeiro desenha o texto preto 2 pixels para cada lado,
+   depois desenha o texto branco por cima. */
+
+static void desenharTextoContorno(ALLEGRO_FONT* fonte, float x, float y, int alinhamento, const char* texto)
+{
+    for (int dx = -2; dx <= 2; dx += 2) {
+
+        for (int dy = -2; dy <= 2; dy += 2) {
+
+            if (dx != 0 || dy != 0) {
+                al_draw_text(
+                    fonte,
+                    al_map_rgb(0, 0, 0),
+                    x + dx, y + dy,
+                    alinhamento,
+                    texto
+                );
+            }
+        }
+    }
+
+    al_draw_text(
+        fonte,
+        al_map_rgb(255, 255, 255),
+        x, y,
+        alinhamento,
+        texto
+    );
+}
+
+/* Desenha um coracao com o canto de cima a esquerda em (x, y) */
+
+static void desenharCoracao(float x, float y, ALLEGRO_COLOR cor)
+{
+    al_draw_filled_circle(x + 7, y + 7, 7, cor);
+    al_draw_filled_circle(x + 17, y + 7, 7, cor);
+    al_draw_filled_triangle(x, y + 9, x + 24, y + 9, x + 12, y + 25, cor);
+}
 
 int main(void)
 {
@@ -123,22 +132,21 @@ int main(void)
 
     if (!al_install_keyboard() ||
         !al_init_primitives_addon() ||
-        !al_init_font_addon()) {
+        !al_init_font_addon() ||
+        !al_init_ttf_addon()) {
 
         fprintf(stderr, "Falha ao iniciar modulos.\n");
         return 1;
     }
-
 
     /* 2. Criacao dos recursos */
 
     ALLEGRO_DISPLAY* janela = al_create_display(LARGURA, ALTURA);
     ALLEGRO_TIMER* timer = al_create_timer(1.0 / FPS);
     ALLEGRO_EVENT_QUEUE* fila = al_create_event_queue();
-    ALLEGRO_FONT* fonte = al_create_builtin_font();
+    ALLEGRO_FONT* fonte = al_load_ttf_font("fontes/PressStart2P-Regular.ttf", 16, 0);
 
     if (!janela || !timer || !fila || !fonte) {
-
         fprintf(stderr, "Falha ao criar recursos.\n");
         return 1;
     }
@@ -151,8 +159,6 @@ int main(void)
         return 1;
     }
 
-
-
     al_set_window_title(janela, "O Reciclador");
 
     al_register_event_source(fila, al_get_display_event_source(janela));
@@ -161,13 +167,10 @@ int main(void)
 
     srand((unsigned int)time(NULL));
 
-
     /* 3. Estados do jogo */
 
     int estadoJogo = MENU;
     int opcaoMenu = 0;
-    int cenarioAtual = CENARIO_PAPEL;
-
     int fase = 1;
     int cenarioAtual = CENARIO_PAPEL;
 
@@ -177,19 +180,15 @@ int main(void)
     bool redesenhar = true;
     bool pulou = false;
     bool colocarLixo = false;
-
     bool soltarLixo = false;
-
-
     bool reiniciar = false;
-
 
     /* 4. Personagem */
 
-    const float TAM = 40.0f;
+    const float TAM = 50.0f;
     const float VEL = 4.0f;
 
-    float pisoY = 550.0f;
+    float pisoY = ALTURA * 0.93;
 
     float x = LARGURA / 2.0f;
     float y = pisoY - TAM / 2;
@@ -199,26 +198,16 @@ int main(void)
     float forcaPulo = -11.0f;
 
     bool noChao = true;
-
-
     bool olhandoEsquerda = false;
-
 
     /* 5. Lixos */
 
-    /* 5. Lixo caindo */
-
-    float lixoX = 400;
-    float lixoY = -40;
-
-
-    float lixoLargura = 40;
-    float lixoAltura = 40;
+    float lixoLargura = 80; /*onde o lixo fica em cima da cabeça X */
+    float lixoAltura = 100; /*onde o lixo fica em cima da cabeça Y */
 
     Lixo lixos[MAX_LIXOS];
 
     for (int i = 0; i < MAX_LIXOS; i++) {
-
         sortearLixo(
             &lixos[i],
             -lixoAltura - i * 120.0f
@@ -227,54 +216,25 @@ int main(void)
 
     int lixoCarregado = -1;
 
-
     /* 6. Lixeiras */
 
-    float lixeiraX[4] = { 28, 127, 586, 682 };
-
-    float lixeiraY = 440;
-    float lixeiraLargura = 90;
-    float lixeiraAltura = 110;
-
+    float lixeiraX[4] = { 40, 165, 755, 875 };
+    float lixeiraY = ALTURA * 0.75;
+    float lixeiraLargura = 100;
+    float lixeiraAltura = 140;
 
     /* 7. Pontuacao e progresso */
 
-    bool carregando = false;
-
-    /* Lixeiras Onde coloca o lixo */
-
-    float lixeiraX[4] = { 28, 127, 586, 682 };
-    float lixeiraY = 440;
-    float lixeiraLargura = 90;
-    float lixeiraAltura = 110;
-
-    /* Lixeira certa de cada cenario (papel, plastico, vidro, metal) */
-
-    int lixeiraCerta[4] = { 0, 1, 3, 2 };
-
-
-    /* pontuacao */
-
     int pontuacao = 0;
     int acertosNaFase = 0;
-
-
     int tipoLixoCorreto = tipoCorretoDaFase(fase);
 
-
     /* 8. Vidas */
-
-    /* 6. Vidas */
-
 
     int vidas = 3;
     int tempoProtecao = 0;
 
-
     /* 9. Inimigo */
-
-    /* 7. Inimigo */
-
 
     float inimigoX = 100;
     float inimigoY = pisoY - 40;
@@ -283,12 +243,7 @@ int main(void)
     float velocidadeInimigo = 2;
     int direcaoInimigo = 1;
 
-
-
     /* 10. Loop principal */
-
-    /* 8. Loop principal */
-
 
     al_start_timer(timer);
 
@@ -305,20 +260,17 @@ int main(void)
             rodando = false;
             break;
 
-
             /* TECLAS PRESSIONADAS */
 
         case ALLEGRO_EVENT_KEY_DOWN:
 
             teclas[ev.keyboard.keycode] = true;
 
-
             /* MENU */
 
             if (estadoJogo == MENU) {
 
                 if (ev.keyboard.keycode == ALLEGRO_KEY_UP) {
-
                     opcaoMenu--;
 
                     if (opcaoMenu < 0)
@@ -326,7 +278,6 @@ int main(void)
                 }
 
                 if (ev.keyboard.keycode == ALLEGRO_KEY_DOWN) {
-
                     opcaoMenu++;
 
                     if (opcaoMenu > 2)
@@ -342,24 +293,18 @@ int main(void)
 
                         estadoJogo = JOGANDO;
                     }
-
                     else if (opcaoMenu == 1) {
-
                         estadoJogo = CONFIGURACOES;
                     }
-
                     else if (opcaoMenu == 2) {
-
                         rodando = false;
                     }
                 }
 
                 if (ev.keyboard.keycode == ALLEGRO_KEY_ESCAPE) {
-
                     rodando = false;
                 }
             }
-
 
             /* CONFIGURACOES */
 
@@ -372,16 +317,12 @@ int main(void)
                 }
             }
 
-
             /* JOGO */
 
             else if (estadoJogo == JOGANDO) {
 
-
                 if (ev.keyboard.keycode == ALLEGRO_KEY_ESCAPE) {
-
                     estadoJogo = MENU;
-
                     pulou = false;
                     colocarLixo = false;
                     soltarLixo = false;
@@ -389,40 +330,20 @@ int main(void)
 
                 /* Pular */
 
-                    pulou = false;
-                    colocarLixo = false;
-                }
-
-                /* Seta para cima: pular */
-
-
                 if (ev.keyboard.keycode == ALLEGRO_KEY_UP) {
-
                     pulou = true;
-
                 }
 
                 /* Depositar lixo */
 
                 if (ev.keyboard.keycode == ALLEGRO_KEY_SPACE) {
-
                     colocarLixo = true;
                 }
 
-                /* SOLTAR LIXO COM A TECLA C */
+                /* Soltar lixo com a tecla C */
 
                 if (ev.keyboard.keycode == ALLEGRO_KEY_C) {
-
                     soltarLixo = true;
-
-
-                }
-
-                /* ESPACO: soltar o lixo */
-
-                if (ev.keyboard.keycode == ALLEGRO_KEY_SPACE) {
-
-                    colocarLixo = true;
                 }
 
                 if (ev.keyboard.keycode == ALLEGRO_KEY_1) cenarioAtual = CENARIO_PAPEL;
@@ -431,42 +352,34 @@ int main(void)
                 if (ev.keyboard.keycode == ALLEGRO_KEY_4) cenarioAtual = CENARIO_METAL;
             }
 
-
             /* GAME OVER */
 
             else if (estadoJogo == GAME_OVER) {
 
                 if (ev.keyboard.keycode == ALLEGRO_KEY_R) {
-
                     reiniciar = true;
                 }
 
                 if (ev.keyboard.keycode == ALLEGRO_KEY_ESCAPE) {
-
                     estadoJogo = MENU;
                 }
             }
 
             redesenhar = true;
-
             break;
-
 
             /* TECLAS SOLTAS */
 
         case ALLEGRO_EVENT_KEY_UP:
 
             teclas[ev.keyboard.keycode] = false;
-
             break;
-
 
             /* ATUALIZACAO DO JOGO */
 
         case ALLEGRO_EVENT_TIMER: {
 
             if (estadoJogo == JOGANDO || estadoJogo == GAME_OVER) {
-
 
                 /* REINICIAR PARTIDA */
 
@@ -476,20 +389,13 @@ int main(void)
                     y = pisoY - TAM / 2;
 
                     velocidadeY = 0;
-
                     noChao = true;
-
 
                     pulou = false;
                     colocarLixo = false;
                     soltarLixo = false;
 
                     lixoCarregado = -1;
-
-                    pulou = false;
-                    colocarLixo = false;
-                    carregando = false;
-
 
                     vidas = 3;
                     pontuacao = 0;
@@ -501,11 +407,9 @@ int main(void)
                     cenarioAtual = tipoLixoCorreto;
 
                     tempoProtecao = 0;
-
                     olhandoEsquerda = false;
 
                     for (int i = 0; i < MAX_LIXOS; i++) {
-
                         sortearLixo(
                             &lixos[i],
                             -lixoAltura - i * 120.0f
@@ -516,36 +420,26 @@ int main(void)
                     direcaoInimigo = 1;
 
                     for (int i = 0; i < ALLEGRO_KEY_MAX; i++) {
-
                         teclas[i] = false;
                     }
 
                     estadoJogo = JOGANDO;
-
                     reiniciar = false;
                 }
 
-
                 if (estadoJogo == JOGANDO) {
-
-
 
                     /* MOVIMENTO HORIZONTAL */
 
                     if (teclas[ALLEGRO_KEY_LEFT]) {
-                    /* Movimento horizontal */
-
-
                         x -= VEL;
                         olhandoEsquerda = true;
                     }
 
                     if (teclas[ALLEGRO_KEY_RIGHT]) {
-
                         x += VEL;
                         olhandoEsquerda = false;
                     }
-
 
                     /* LIMITES DA TELA */
 
@@ -555,46 +449,29 @@ int main(void)
                     if (x > LARGURA - TAM / 2)
                         x = LARGURA - TAM / 2;
 
-
-
                     /* PULO */
 
                     if (pulou && noChao) {
-
-
-                    if (pulou && noChao) {
-
                         velocidadeY = forcaPulo;
                         noChao = false;
                     }
 
                     pulou = false;
 
-
-
                     /* GRAVIDADE */
-
-
-                    /* Gravidade */
-
 
                     y += velocidadeY;
                     velocidadeY += gravidade;
 
                     noChao = false;
 
-
                     /* POUSAR NO CHAO */
 
                     if (y + TAM / 2 >= pisoY) {
-
                         y = pisoY - TAM / 2;
-
                         velocidadeY = 0;
                         noChao = true;
                     }
-
-
 
                     /* ATUALIZACAO DOS LIXOS */
 
@@ -606,11 +483,9 @@ int main(void)
                         lixos[i].y += lixos[i].vel;
 
                         if (lixos[i].y > ALTURA) {
-
                             sortearLixo(&lixos[i], -lixoAltura);
                         }
                     }
-
 
                     /* PEGAR LIXO */
 
@@ -624,65 +499,10 @@ int main(void)
                                 y + TAM / 2 > lixos[i].y) {
 
                                 lixoCarregado = i;
-
                                 break;
-
-                    /* Atualizacao do lixo (so cai se ninguem estiver carregando) */
-
-                    if (!carregando) {
-
-                        lixoY += velocidadeLixo;
-
-                        if (lixoY > ALTURA) {
-
-                            lixoY = -lixoAltura;
-                            lixoX = 50 + rand() % (LARGURA - 100);
-                        }
-                    }
-
-                    /* Colocar lixo na lixeira (ESPACO) */
-
-                    if (colocarLixo && carregando) {
-
-                        int certa = lixeiraCerta[cenarioAtual];
-
-                        /* Encostou na lixeira certa: ganha ponto */
-
-                        if (x - TAM / 2 < lixeiraX[certa] + lixeiraLargura &&
-                            x + TAM / 2 > lixeiraX[certa] &&
-                            y - TAM / 2 < lixeiraY + lixeiraAltura &&
-                            y + TAM / 2 > lixeiraY) {
-
-                            pontuacao++;
-                            cenarioAtual = (pontuacao / 10) % TOTAL_CENARIOS;
-
-                            carregando = false;
-
-                            lixoY = -lixoAltura;
-                            lixoX = 50 + rand() % (LARGURA - 100);
-                        }
-
-                        /* Senao, se encostou em outra lixeira: perde 1 vida */
-
-                        else {
-
-                            for (int i = 0; i < 4; i++) {
-
-                                if (i != certa &&
-                                    x - TAM / 2 < lixeiraX[i] + lixeiraLargura &&
-                                    x + TAM / 2 > lixeiraX[i] &&
-                                    y - TAM / 2 < lixeiraY + lixeiraAltura &&
-                                    y + TAM / 2 > lixeiraY) {
-
-                                    vidas--;
-                                    break;
-                                }
-
                             }
                         }
                     }
-
-
 
                     /* SOLTAR LIXO COM C */
 
@@ -706,13 +526,11 @@ int main(void)
                         soltarLixo = false;
                     }
 
-
                     /* DEPOSITAR LIXO */
 
                     if (colocarLixo && lixoCarregado != -1) {
 
                         int indice = lixoCarregado;
-
                         bool encontrouLixeira = false;
 
                         /* Descobre se o personagem esta em uma lixeira */
@@ -728,9 +546,7 @@ int main(void)
 
                                 /* Descobre a lixeira correta */
 
-                                int lixeiraCorreta =
-                                    indiceLixeiraDoTipo(lixos[indice].tipo);
-
+                                int lixeiraCorreta = indiceLixeiraDoTipo(lixos[indice].tipo);
 
                                 /* VERIFICA SE O DEPOSITO ESTA CORRETO */
 
@@ -742,33 +558,24 @@ int main(void)
                                     pontuacao++;
                                     acertosNaFase++;
 
-
                                     /* VERIFICA SE AVANCOU DE FASE */
 
                                     if (acertosNaFase >= ACERTOS_PARA_PROXIMA_FASE) {
 
                                         if (fase < 4) {
-
                                             fase++;
-
                                             acertosNaFase = 0;
-
-                                            tipoLixoCorreto =
-                                                tipoCorretoDaFase(fase);
-
+                                            tipoLixoCorreto = tipoCorretoDaFase(fase);
                                             cenarioAtual = tipoLixoCorreto;
                                         }
                                     }
                                 }
-
                                 else {
 
                                     /* DEPOSITO ERRADO */
 
                                     if (tempoProtecao == 0) {
-
                                         vidas--;
-
                                         tempoProtecao = 60;
                                     }
                                 }
@@ -777,11 +584,9 @@ int main(void)
                             }
                         }
 
-
                         /* Remove o lixo depositado */
 
                         if (encontrouLixeira) {
-
                             sortearLixo(
                                 &lixos[indice],
                                 -lixoAltura
@@ -789,23 +594,9 @@ int main(void)
 
                             lixoCarregado = -1;
                         }
-
-                    colocarLixo = false;
-
-                    /* Pegar lixo (por enquanto nao ganha ponto) */
-
-                    if (!carregando &&
-                        x - TAM / 2 < lixoX + lixoLargura &&
-                        x + TAM / 2 > lixoX &&
-                        y - TAM / 2 < lixoY + lixoAltura &&
-                        y + TAM / 2 > lixoY) {
-
-                        carregando = true;
-
                     }
 
                     colocarLixo = false;
-
 
                     /* COLISAO COM OS LIXOS QUE ESTAO CAINDO */
 
@@ -831,39 +622,31 @@ int main(void)
                                 y + TAM / 2 > lixos[i].y) {
 
                                 vidas--;
-
                                 tempoProtecao = 60;
-
                                 break;
                             }
                         }
                     }
-
 
                     /* MOVIMENTO DO INIMIGO */
 
                     inimigoX += velocidadeInimigo * direcaoInimigo;
 
                     if (inimigoX <= 0) {
-
                         inimigoX = 0;
                         direcaoInimigo = 1;
                     }
 
                     if (inimigoX + inimigoTAM >= LARGURA) {
-
                         inimigoX = LARGURA - inimigoTAM;
                         direcaoInimigo = -1;
                     }
 
-
                     /* PROTECAO */
 
                     if (tempoProtecao > 0) {
-
                         tempoProtecao--;
                     }
-
 
                     /* COLISAO COM O INIMIGO */
 
@@ -874,33 +657,24 @@ int main(void)
                         y - TAM / 2 < inimigoY + inimigoTAM) {
 
                         vidas--;
-
                         tempoProtecao = 60;
                     }
-
 
                     /* GAME OVER */
 
                     if (vidas <= 0) {
-
                         vidas = 0;
-
                         estadoJogo = GAME_OVER;
                     }
                 }
             }
 
             redesenhar = true;
-
             break;
         }
         }
 
-
-
         /* 11. DESENHO DAS TELAS */
-
-        /* 9. DESENHO DAS TELAS */
 
         if (redesenhar && al_is_event_queue_empty(fila)) {
 
@@ -908,106 +682,39 @@ int main(void)
 
             al_clear_to_color(al_map_rgb(220, 235, 245));
 
-
             /* TELA DO MENU */
 
             if (estadoJogo == MENU) {
-
                 desenharMenu(fonte, opcaoMenu);
             }
-
 
             /* TELA DE CONFIGURACOES */
 
             else if (estadoJogo == CONFIGURACOES) {
-
                 desenharConfiguracoes(fonte);
             }
-
 
             /* TELA DO JOGO */
 
             else if (estadoJogo == JOGANDO ||
                 estadoJogo == GAME_OVER) {
 
-
-
                 /* CENARIO */
 
                 cenarios(cenarioAtual);
-
-
-                /* LIXEIRAS */
-
-                for (int i = 0; i < 4; i++) {
-
-                cenarios(cenarioAtual);
-
-
-                /* Teste das lixeiras */
-
-                for (int i = 0; i < 4; i++) {
-
-                    al_draw_rectangle(
-                        lixeiraX[i], lixeiraY,
-                        lixeiraX[i] + lixeiraLargura,
-                        lixeiraY + lixeiraAltura,
-                        al_map_rgb(255, 0, 255),
-                        2
-                    );
-                }
-
-                /* Lixo (se estiver carregando, fica em cima do personagem) */
-
-                if (carregando) {
-
-                    al_draw_filled_rectangle(
-                        x - lixoLargura / 2,
-                        y - TAM / 2 - lixoAltura,
-                        x + lixoLargura / 2,
-                        y - TAM / 2,
-                        al_map_rgb(150, 75, 0)
-                    );
-                }
-
-                else {
-
-                    al_draw_filled_rectangle(
-                        lixoX, lixoY,
-                        lixoX + lixoLargura,
-                        lixoY + lixoAltura,
-                        al_map_rgb(150, 75, 0)
-                    );
-                }
-
-
-
-                    al_draw_rectangle(
-                        lixeiraX[i],
-                        lixeiraY,
-                        lixeiraX[i] + lixeiraLargura,
-                        lixeiraY + lixeiraAltura,
-                        al_map_rgb(255, 0, 255),
-                        2
-                    );
-                }
-
 
                 /* LIXOS */
 
                 for (int i = 0; i < MAX_LIXOS; i++) {
 
                     if (i == lixoCarregado) {
-
                         desenharLixo(
                             lixos[i].tipo,
                             x - lixoLargura / 2,
                             y - TAM / 2 - lixoAltura
                         );
                     }
-
                     else {
-
                         desenharLixo(
                             lixos[i].tipo,
                             lixos[i].x,
@@ -1016,11 +723,9 @@ int main(void)
                     }
                 }
 
-
                 /* INIMIGO */
 
                 desenharInimigo(inimigoX, inimigoY);
-
 
                 /* PERSONAGEM */
 
@@ -1029,169 +734,70 @@ int main(void)
 
                 desenharEco(x, y, olhandoEsquerda, piscando);
 
-
                 /* TEXTOS DA TELA */
 
                 char texto[100];
 
+                /* CONTROLES (um embaixo do outro) */
 
-                /* MOVIMENTACAO */
+                desenharTextoContorno(fonte, 10, 10, 0, "Setas: andar e pular");
+                desenharTextoContorno(fonte, 10, 38, 0, "ESPAÇO: depositar");
+                desenharTextoContorno(fonte, 10, 66, 0, "C: soltar o lixo");
+                desenharTextoContorno(fonte, 10, 94, 0, "ESC: menu");
 
-                al_draw_text(
-                    fonte,
-                    al_map_rgb(30, 30, 30),
-                    10, 10, 0,
-
-                    "Setas: andar e pular | ESPACO: depositar | ESC: menu"
-
-                    "Setas: andar & pular | ESPACO: soltar lixo | ESC: menu"
-
-                );
-
-
-                /* PONTUACAO */
+                /* PONTUACAO (centralizada no topo) */
 
                 snprintf(
                     texto,
                     sizeof(texto),
-                    "Pontuacao: %d",
+                    "Pontuação: %d",
                     pontuacao
                 );
 
-                al_draw_text(
-                    fonte,
-                    al_map_rgb(0, 0, 0),
-                    10, 35, 0,
-                    texto
-                );
+                desenharTextoContorno(fonte, LARGURA / 2, 10, ALLEGRO_ALIGN_CENTER, texto);
 
-
-                /* FASE */
-
-                snprintf(
-                    texto,
-                    sizeof(texto),
-                    "Fase: %d",
-                    fase
-                );
-
-                al_draw_text(
-                    fonte,
-                    al_map_rgb(0, 0, 0),
-                    10, 60, 0,
-                    texto
-                );
-
-
-                /* LIXO QUE PRECISA SER DEPOSITADO */
-
-                snprintf(
-                    texto,
-                    sizeof(texto),
-                    "Lixo correto: %s",
-                    nomeLixoDaFase(fase)
-                );
-
-                al_draw_text(
-                    fonte,
-                    al_map_rgb(0, 100, 0),
-                    10, 85, 0,
-                    texto
-                );
-
-
-                /* PROGRESSO DA FASE */
-
-                snprintf(
-                    texto,
-                    sizeof(texto),
-                    "Depositos corretos: %d/%d",
-                    acertosNaFase,
-                    ACERTOS_PARA_PROXIMA_FASE
-                );
-
-                al_draw_text(
-                    fonte,
-                    al_map_rgb(0, 0, 0),
-                    10, 110, 0,
-                    texto
-                );
-
-
-                /* BOTAO VISUAL PARA SOLTAR LIXO */
-
-                if (lixoCarregado != -1) {
-
-                    al_draw_filled_rectangle(
-                        610, 65,
-                        780, 105,
-                        al_map_rgb(40, 120, 60)
-                    );
-
-                    al_draw_rectangle(
-                        610, 65,
-                        780, 105,
-                        al_map_rgb(0, 0, 0),
-                        2
-                    );
-
-                    al_draw_text(
-                        fonte,
-                        al_map_rgb(255, 255, 255),
-                        695, 79,
-                        ALLEGRO_ALIGN_CENTER,
-                        "C - SOLTAR LIXO"
-                    );
-                }
-
-
-                /* CORACOES */
+                /* CORACOES (com contorno preto) */
 
                 for (int i = 0; i < vidas; i++) {
 
-                    float coracaoX = 680 + i * 35;
+                    float coracaoX = LARGURA * 0.9 + i * 35;
                     float coracaoY = 20;
 
-                    al_draw_filled_circle(
-                        coracaoX + 7,
-                        coracaoY + 7,
-                        7,
-                        al_map_rgb(230, 0, 0)
-                    );
+                    /* Contorno: o coracao preto, 2 pixels para cada lado */
 
-                    al_draw_filled_circle(
-                        coracaoX + 17,
-                        coracaoY + 7,
-                        7,
-                        al_map_rgb(230, 0, 0)
-                    );
+                    for (int dx = -2; dx <= 2; dx += 2) {
 
-                    al_draw_filled_triangle(
-                        coracaoX,
-                        coracaoY + 9,
-                        coracaoX + 24,
-                        coracaoY + 9,
-                        coracaoX + 12,
-                        coracaoY + 25,
-                        al_map_rgb(230, 0, 0)
-                    );
+                        for (int dy = -2; dy <= 2; dy += 2) {
+
+                            if (dx != 0 || dy != 0) {
+                                desenharCoracao(
+                                    coracaoX + dx,
+                                    coracaoY + dy,
+                                    al_map_rgb(0, 0, 0)
+                                );
+                            }
+                        }
+                    }
+
+                    /* Coracao vermelho por cima */
+
+                    desenharCoracao(coracaoX, coracaoY, al_map_rgb(230, 0, 0));
                 }
-
 
                 /* GAME OVER */
 
                 if (estadoJogo == GAME_OVER) {
 
                     al_draw_filled_rectangle(
-                        200, 220,
-                        600, 370,
+                        LARGURA / 2 - 300, ALTURA / 2 - 105,
+                        LARGURA / 2 + 300, ALTURA / 2 + 105,
                         al_map_rgb(30, 30, 30)
                     );
 
                     al_draw_text(
                         fonte,
                         al_map_rgb(255, 50, 50),
-                        400, 250,
+                        LARGURA / 2, ALTURA / 2 - 77,
                         ALLEGRO_ALIGN_CENTER,
                         "GAME OVER"
                     );
@@ -1199,15 +805,15 @@ int main(void)
                     al_draw_text(
                         fonte,
                         al_map_rgb(255, 255, 255),
-                        400, 280,
+                        LARGURA / 2, ALTURA / 2 - 35,
                         ALLEGRO_ALIGN_CENTER,
-                        "Voce perdeu todas as vidas!"
+                        "Você perdeu todas as vidas!"
                     );
 
                     al_draw_text(
                         fonte,
                         al_map_rgb(255, 255, 0),
-                        400, 320,
+                        LARGURA / 2, ALTURA / 2 + 17,
                         ALLEGRO_ALIGN_CENTER,
                         "Pressione R para jogar novamente"
                     );
@@ -1215,7 +821,7 @@ int main(void)
                     al_draw_text(
                         fonte,
                         al_map_rgb(255, 255, 255),
-                        400, 345,
+                        LARGURA / 2, ALTURA / 2 + 59,
                         ALLEGRO_ALIGN_CENTER,
                         "ESC para voltar ao menu"
                     );
@@ -1226,25 +832,16 @@ int main(void)
         }
     }
 
-
-
     /* 12. LIBERACAO DOS RECURSOS */
 
     spritesLiberar();
-
-    cenariosLiberar();
-
-    /* 10. Liberacao dos recursos */
-
-
     cenariosLiberar();
     al_destroy_font(fonte);
-
     al_destroy_event_queue(fila);
-
     al_destroy_timer(timer);
-
     al_destroy_display(janela);
 
     return 0;
 }
+
+
