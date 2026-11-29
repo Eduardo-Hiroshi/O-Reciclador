@@ -18,8 +18,7 @@
 
 #define MAX_LIXOS 6
 #define ACERTOS_PARA_PROXIMA_FASE 10
-
-void ecoDefinirCarregando(bool carregando);
+#define MAX_INIMIGOS 2
 
 typedef struct {
     float x, y;
@@ -238,12 +237,16 @@ int main(void)
 
     /* 9. Inimigo */
 
-    float inimigoX = 100;
     float inimigoY = pisoY - 40;
     float inimigoTAM = 40;
 
+    /* 1 inimigo no comeco; o 2o aparece no 3o cenario (vidro) */
+
+    float inimigoX[MAX_INIMIGOS] = { 100, 0 };
+    int direcaoInimigo[MAX_INIMIGOS] = { 1, -1 };
+    int totalInimigos = 1;
+
     float velocidadeInimigo = 2;
-    int direcaoInimigo = 1;
 
     /* 10. Loop principal */
 
@@ -418,8 +421,9 @@ int main(void)
                         );
                     }
 
-                    inimigoX = 100;
-                    direcaoInimigo = 1;
+                    totalInimigos = 1;
+                    inimigoX[0] = 100;
+                    direcaoInimigo[0] = 1;
 
                     for (int i = 0; i < ALLEGRO_KEY_MAX; i++) {
                         teclas[i] = false;
@@ -630,18 +634,48 @@ int main(void)
                         }
                     }
 
-                    /* MOVIMENTO DO INIMIGO */
+                    /* QUANTIDADE DE INIMIGOS (2 a partir do cenario de vidro) */
 
-                    inimigoX += velocidadeInimigo * direcaoInimigo;
+                    int inimigosDoCenario = 1;
 
-                    if (inimigoX <= 0) {
-                        inimigoX = 0;
-                        direcaoInimigo = 1;
+                    if (cenarioAtual >= CENARIO_VIDRO)
+                        inimigosDoCenario = 2;
+
+                    /* Se o cenario pede mais um inimigo, ele aparece na ponta direita da tela */
+
+                    if (totalInimigos < inimigosDoCenario) {
+                        inimigoX[1] = LARGURA - inimigoTAM;
+                        direcaoInimigo[1] = -1;
+                        totalInimigos = 2;
                     }
 
-                    if (inimigoX + inimigoTAM >= LARGURA) {
-                        inimigoX = LARGURA - inimigoTAM;
-                        direcaoInimigo = -1;
+                    /* Se o cenario pede menos inimigos, o segundo sai */
+
+                    if (totalInimigos > inimigosDoCenario)
+                        totalInimigos = inimigosDoCenario;
+
+                    /* VELOCIDADE DOS INIMIGOS (aumenta 0.15 a cada ponto, maximo 6) */
+
+                    velocidadeInimigo = 2 + pontuacao * 0.15f;
+
+                    if (velocidadeInimigo > 6)
+                        velocidadeInimigo = 6;
+
+                    /* MOVIMENTO DOS INIMIGOS */
+
+                    for (int i = 0; i < totalInimigos; i++) {
+
+                        inimigoX[i] += velocidadeInimigo * direcaoInimigo[i];
+
+                        if (inimigoX[i] <= 0) {
+                            inimigoX[i] = 0;
+                            direcaoInimigo[i] = 1;
+                        }
+
+                        if (inimigoX[i] + inimigoTAM >= LARGURA) {
+                            inimigoX[i] = LARGURA - inimigoTAM;
+                            direcaoInimigo[i] = -1;
+                        }
                     }
 
                     /* PROTECAO */
@@ -650,16 +684,19 @@ int main(void)
                         tempoProtecao--;
                     }
 
-                    /* COLISAO COM O INIMIGO */
+                    /* COLISAO COM OS INIMIGOS */
 
-                    if (tempoProtecao == 0 &&
-                        x + TAM / 2 > inimigoX &&
-                        x - TAM / 2 < inimigoX + inimigoTAM &&
-                        y + TAM / 2 > inimigoY &&
-                        y - TAM / 2 < inimigoY + inimigoTAM) {
+                    for (int i = 0; i < totalInimigos; i++) {
 
-                        vidas--;
-                        tempoProtecao = 60;
+                        if (tempoProtecao == 0 &&
+                            x + TAM / 2 > inimigoX[i] &&
+                            x - TAM / 2 < inimigoX[i] + inimigoTAM &&
+                            y + TAM / 2 > inimigoY &&
+                            y - TAM / 2 < inimigoY + inimigoTAM) {
+
+                            vidas--;
+                            tempoProtecao = 60;
+                        }
                     }
 
                     /* GAME OVER */
@@ -725,9 +762,11 @@ int main(void)
                     }
                 }
 
-                /* INIMIGO */
+                /* INIMIGOS */
 
-                desenharInimigo(inimigoX, inimigoY);
+                for (int i = 0; i < totalInimigos; i++) {
+                    desenharInimigo(inimigoX[i], inimigoY);
+                }
 
                 /* PERSONAGEM */
 
@@ -846,5 +885,3 @@ int main(void)
 
     return 0;
 }
-
-

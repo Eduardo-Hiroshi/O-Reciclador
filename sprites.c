@@ -49,7 +49,7 @@ bool spritesCarregar(void)
     sprLixo[CENARIO_VIDRO] = carregarSprite("imagens/vidro_lixo.png");
     sprLixo[CENARIO_METAL] = carregarSprite("imagens/metal_lixo.png");
 
-    bool ok = sprEco && sprInimigo;
+    bool ok = sprEco && sprEcoCarregando && sprInimigo;
     for (int i = 0; i < TOTAL_CENARIOS; i++)
         if (!sprLixo[i]) ok = false;
 

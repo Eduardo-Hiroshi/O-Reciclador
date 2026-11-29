@@ -101,7 +101,7 @@ void desenharConfiguracoes(ALLEGRO_FONT* fonte)
         al_map_rgb(0, 0, 0),
         LARGURA / 2, ALTURA * 0.26 + 240,
         ALLEGRO_ALIGN_CENTER,
-        "C: soltar lixo"
+        "C: soltar o lixo"
     );
 
     al_draw_text(
